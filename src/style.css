@@ -252,7 +252,7 @@ h2 { font-size: 28px; }
 h3, h4 { font-size: 22px; }
 h2, h3, h4 { overflow-wrap: break-word; }
 .screen h2:focus { outline: none; }
-.screen h2:focus-visible, .mock-login h2:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 4px; }
+.screen h2:focus-visible, .auth-login h2:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 4px; }
 .screen-products, .screen-shopping { max-width: 680px; margin-inline: auto !important; }
 .product-list { background: var(--color-card); border: 1px solid var(--color-border); border-radius: 16px; overflow: hidden; margin-block: 24px; }
 .product-list li { display: grid; grid-template-columns: minmax(0, 1fr); padding: 6px 16px; gap: 0 16px; }
@@ -304,9 +304,9 @@ h2, h3, h4 { overflow-wrap: break-word; }
 fieldset.screen { border: 0; padding: 0; margin: 0; min-width: 0; }
 a { color: var(--color-primary); text-underline-offset: 3px; }
 a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
-.mock-login { max-width: 480px; margin: 8px auto; }
-.mock-login [data-slot="card"] { padding: 20px 16px; gap: 16px; }
-.mock-login h2 { font-size: 26px; }
+.auth-login { max-width: 480px; margin: 8px auto; }
+.auth-login [data-slot="card"] { padding: 20px 16px; gap: 16px; }
+.auth-login h2 { font-size: 26px; }
 .demo-credentials { overflow-wrap: anywhere; padding: 16px; border-radius: 10px; background: var(--color-priority-surface); font-size: 14px; line-height: 1.7; }
 .demo-credentials a { display: flex; align-items: center; width: fit-content; max-width: 100%; min-height: 44px; }
 .login-field { display: grid; gap: 8px; margin-bottom: 20px; }
@@ -314,8 +314,9 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
 .login-field input:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 .login-field input[aria-invalid="true"] { border-color: var(--color-destructive); }
 .login-error { color: var(--color-destructive); }
-.mock-login .actions { margin-bottom: 0; }
-.mock-login .actions [data-slot="button"] { flex: 1 1 100px; }
+.auth-login .actions { margin-bottom: 0; }
+.auth-login .actions [data-slot="button"] { flex: 1 1 100px; }
+.auth-login form > [data-slot="button"] { display: flex; margin-top: 16px; margin-left: auto; max-width: 100%; }
 @media (max-width: 479px) {
   .screen-shopping > .actions > [data-slot="button"], .screen-products > [data-slot="button"] { width: 100%; }
 }
@@ -325,7 +326,7 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
   .product-list .priority { padding-left: 0; }
   .navigation { display: flex; }
   .navigation [data-slot="button"] { width: auto; }
-  .mock-login [data-slot="card"] { padding: 32px; }
+  .auth-login [data-slot="card"] { padding: 32px; }
 }
 @media (min-width: 880px) {
   main { padding-block: 32px 64px; }
@@ -349,7 +350,7 @@ a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
 @media (min-width: 880px) {
   main > header h1 { font-size: 32px; font-weight: 400; letter-spacing: normal; }
   main > header { padding-bottom: 16px; }
-  .screen h2, .mock-login h2 { font-size: 30px; font-weight: 400; }
+  .screen h2, .auth-login h2 { font-size: 30px; font-weight: 400; }
   .navigation { gap: 24px; padding-block: 0 12px; margin-bottom: 24px; }
   .navigation [data-slot="button"] {
     padding-inline: 0; border: 0; border-bottom: 2px solid transparent;

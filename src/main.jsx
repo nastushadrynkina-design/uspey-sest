@@ -7,8 +7,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { products, recipes } from './catalog.js';
 import { addMissing, changeSelection, getMatches, missingFor, removeShopping, setPurchased, toggleFavorite, transferPurchased } from './model.js';
-import { createProfileStore, profileLabel } from './profileStore.js';
-import { MockLogin, MockSessionWarning } from './MockLogin.jsx';
+import { createProfileStore, profileLabel, issueText } from './profileStore.js';
+import { AuthForm } from './AuthForm.jsx';
+import { supabase, configError, callbackError } from './supabaseClient.js';
 import './style.css';
 
 function Photo({ recipe }) {
@@ -124,75 +125,66 @@ function FavoritesScreen({ state, update, onOpen }) {
   </>;
 }
 function App() {
-  const [store] = useState(() => createProfileStore());
+  const [store] = useState(() => createProfileStore({ client: supabase, configError, callbackError }));
   const profile = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  const { state, issue, unsaved } = profile;
+  const { state, issue } = profile;
   const actions = store.actions();
-  function resetScreen() { setPage('products'); setOpened(null); setQuick(false); setNotice(''); }
-  const session = {
-    signedIn: profile.profileId !== 'guest', issue: profile.sessionIssue,
-    retryRead() { if (actions.retrySession()) resetScreen(); },
-    remove() { if (!actions.switchTo('guest', Boolean(profile.sessionIssue))) return false; resetScreen(); return true; },
-    signIn(id) { if (!actions.switchTo(id)) return false; resetScreen(); return true; },
-  };
   const [loginOpen, setLoginOpen] = useState(false);
-  const loginButton = useRef(null);
-  function closeLogin(success) {
-    setLoginOpen(false);
-    if (success) setNotice('Демонстрационный вход выполнен.');
-    requestAnimationFrame(() => loginButton.current?.focus());
-  }
   const [notice, setNotice] = useState('');
   const [page, setPage] = useState('products'), [opened, setOpened] = useState(null), [quick, setQuick] = useState(false);
-  const content = useRef(null), mounted = useRef(false);
+  const loginButton = useRef(null), content = useRef(null);
   useEffect(() => {
-    if (mounted.current) content.current?.querySelector('h2')?.focus();
-    mounted.current = true;
-  }, [page, opened]);
-  function update(transform) { actions.update(transform); setNotice(''); }
+    void store.start();
+    return () => store.dispose();
+  }, [store]);
+  useEffect(() => {
+    setPage('products'); setOpened(null); setQuick(false); setNotice(''); setLoginOpen(false);
+  }, [profile.revision]);
+  useEffect(() => { content.current?.querySelector('h2')?.focus(); }, [page, opened, profile.revision]);
+  function closeLogin() { setLoginOpen(false); requestAnimationFrame(() => loginButton.current?.focus()); }
   function navigate(target) { setPage(target); setOpened(null); setNotice(''); }
-  function recover(legacy = false) {
-    if (actions.recover(legacy)) setNotice('Исходная запись сохранена в резервную копию. Данные сохранены.');
-  }
-  const retryRead = actions.retryRead;
+  function update(transform) { void actions.update(transform); setNotice(''); }
   const recipe = recipes.find(r => r.id === opened);
   const open = id => { setOpened(id); setNotice(''); };
+  const signedIn = !['guest', 'checking'].includes(profile.profileId);
+  const formOpen = loginOpen || profile.recovery;
+  const blocked = profile.phase !== 'ready' || profile.busy || profile.unsaved || Boolean(issue) || profile.authBusy || profile.authUncertain;
   return <main><header><h1>Успей съесть</h1>
-    <div className="session-bar" hidden={loginOpen}>
-      <p>{profileLabel(profile.profileId)}</p>
-      <Button ref={loginButton} variant="outline" onClick={() => {
-        if (session.signedIn) { if (session.remove()) setNotice('Демонстрационный вход завершён. Вы — гость.'); }
+    <div className="session-bar" hidden={formOpen}><p>{profileLabel(profile)}</p>
+      <Button ref={loginButton} variant="outline" disabled={profile.authBusy || profile.busy || profile.phase === 'checking'} onClick={() => {
+        if (signedIn) void actions.signOut();
         else if (actions.prepareSwitch()) { setNotice(''); setLoginOpen(true); }
-      }}>{session.signedIn ? 'Выйти' : 'Войти'}</Button>
-    </div></header>
-    <MockSessionWarning session={session} />
-    {profile.transitionError && <aside className="storage-warning" role="alert"><p>{profile.transitionError}</p>
-      {profile.pendingRecovery && <div className="actions"><Button variant="outline" onClick={() => actions.recoverTarget()}>Восстановить повреждённый профиль с резервной копией</Button>
-        {profile.pendingRecovery === 'guest' && profile.pendingLegacy && <Button variant="outline" onClick={() => actions.recoverTarget(true)}>Восстановить гостя из прежнего выбора</Button>}</div>}
-    </aside>}
-    {loginOpen && <MockLogin session={session} onClose={closeLogin} />}
-    <div hidden={loginOpen}>
-    <nav aria-label="Разделы" className="navigation">{[
-      ['products', 'Мои продукты'], ['results', 'Блюда'], ['shopping', `Покупки (${Object.keys(state.shopping).length})`], ['favorites', `Избранное (${state.favorites.length})`],
-    ].map(([id, title]) => <Button key={id} variant={page === id ? 'default' : 'secondary'} aria-current={page === id ? 'page' : undefined}
-      disabled={id === 'results' && !Object.keys(state.selection).length} onClick={() => navigate(id)}>{title}</Button>)}</nav>
-    {issue?.kind === 'corrupt' && <aside className="storage-warning" role="alert"><p>Данные профиля «{profileLabel(profile.profileId)}» повреждены или имеют неподдерживаемый формат. Исходная запись не изменена. Можно собрать данные заново и сохранить с резервной копией.</p>
-      <div className="actions">{issue.legacy && <Button variant="outline" onClick={() => recover(true)}>Восстановить прежний выбор</Button>}
-        <Button variant="outline" onClick={() => recover(false)}>Сохранить текущие данные с резервной копией</Button></div>
-    </aside>}
-    {issue?.kind === 'read' && <aside className="storage-warning" role="alert"><p>Не удалось прочитать данные профиля «{profileLabel(profile.profileId)}». Изменение данных временно недоступно, чтобы не заменить прежний выбор. Повторите доступ.</p>
-      <Button variant="outline" onClick={retryRead}>Повторить доступ</Button></aside>}
-    {unsaved && <aside className="storage-warning" role="alert"><p>Изменения профиля «{profileLabel(profile.profileId)}» не сохранены. Они действуют только в текущем сеансе; после перезагрузки могут пропасть.</p>
-      {!issue && <Button variant="outline" onClick={actions.save}>Повторить сохранение</Button>}
-      {issue && <p>Сначала используйте действие восстановления выше. Если резервная копия не сохраняется, исходная запись остаётся нетронутой.</p>}
-    </aside>}
-    <p role="status" className="notice">{notice}</p>
-    <fieldset ref={content} className={`screen screen-${recipe ? 'recipe' : page}`} disabled={issue?.kind === 'read'}>{recipe
-      ? <RecipeScreen key={recipe.id} recipe={recipe} state={state} update={update} onBack={() => setOpened(null)} announce={setNotice} />
-      : page === 'products' ? <ProductScreen state={state} update={update} navigate={navigate} />
-      : page === 'results' ? <ResultsScreen state={state} update={update} quick={quick} setQuick={setQuick} onOpen={open} navigate={navigate} />
-      : page === 'shopping' ? <ShoppingScreen state={state} update={update} navigate={navigate} announce={setNotice} />
-      : <FavoritesScreen state={state} update={update} onOpen={open} />}</fieldset>
+      }}>{signedIn ? 'Выйти' : 'Войти'}</Button></div></header>
+    {profile.configError && <aside className="storage-warning" role="alert"><p>{profile.configError}</p></aside>}
+    {profile.authUncertain && <aside className="storage-warning" role="alert"><p>Состояние входа пока не подтверждено. Запись списков заблокирована.</p>
+      <Button variant="outline" disabled={profile.authBusy} onClick={() => void actions.checkSession()}>Проверить сеанс</Button></aside>}
+    {profile.message && <p role="status" className="notice">{profile.message}</p>}
+    {formOpen && <AuthForm profile={profile} actions={actions} onClose={closeLogin} />}
+    <div hidden={formOpen}>
+      {profile.phase === 'checking' || profile.phase === 'loading' ? <p role="status">{profile.phase === 'checking' ? 'Проверяем вход…' : 'Загружаем списки…'}</p> : <>
+      {issue && <aside className="storage-warning" role="alert"><p>{issueText(issue)}</p>
+        {issue.kind === 'write' && <Button variant="outline" disabled={profile.busy} onClick={() => void actions.save()}>Повторить сохранение</Button>}
+        {issue.kind === 'corrupt' && profile.profileId === 'guest' && <div className="actions">
+          {issue.legacy && <Button variant="outline" onClick={() => void actions.recover(true)}>Восстановить прежний выбор с резервной копией</Button>}
+          <Button variant="outline" onClick={() => void actions.recover()}>Сохранить пустые списки с резервной копией</Button></div>}
+        {!profile.unsaved && <Button variant="outline" onClick={() => void actions.retryRead()}>Повторить загрузку</Button>}
+        {issue.kind === 'conflict' && <><p>Загрузка сохранённого варианта заменит несохранённые правки на этом экране.</p>
+          <Button variant="outline" disabled={profile.busy} onClick={() => void actions.discardAndReload()}>Загрузить сохранённое и заменить правки</Button></>}
+      </aside>}
+      {profile.busy && <p role="status">Сохраняем изменения…</p>}
+      {profile.unsaved && <p className="login-error" role="alert">Есть несохранённые изменения. До успешного сохранения не закрывайте страницу.</p>}
+      <nav aria-label="Разделы" className="navigation">{[
+        ['products', 'Мои продукты'], ['results', 'Блюда'], ['shopping', `Покупки (${Object.keys(state.shopping).length})`], ['favorites', `Избранное (${state.favorites.length})`],
+      ].map(([id, title]) => <Button key={id} variant={page === id ? 'default' : 'secondary'} aria-current={page === id ? 'page' : undefined}
+        disabled={id === 'results' && !Object.keys(state.selection).length} onClick={() => navigate(id)}>{title}</Button>)}</nav>
+      <p role="status" className="notice">{notice}</p>
+      <fieldset ref={content} className={`screen screen-${recipe ? 'recipe' : page}`} disabled={blocked}>{recipe
+        ? <RecipeScreen key={recipe.id} recipe={recipe} state={state} update={update} onBack={() => setOpened(null)} announce={setNotice} />
+        : page === 'products' ? <ProductScreen state={state} update={update} navigate={navigate} />
+        : page === 'results' ? <ResultsScreen state={state} update={update} quick={quick} setQuick={setQuick} onOpen={open} navigate={navigate} />
+        : page === 'shopping' ? <ShoppingScreen state={state} update={update} navigate={navigate} announce={setNotice} />
+        : <FavoritesScreen state={state} update={update} onOpen={open} />}</fieldset>
+      </>}
     </div>
   </main>;
 }
