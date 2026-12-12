@@ -96,4 +96,4 @@ export const recipes = [
     equipment: 'Широкая сковорода с крышкой; 3 ст. л. воды.',
     steps: ['Вымойте и очистите картофель, нарежьте кубиками со стороной около 1 см. Очистите и тонко нарежьте лук (10 минут).', 'Прогрейте масло около 2 минут. Добавьте картофель и готовьте 8 минут, переворачивая.', 'Добавьте лук и воду, накройте крышкой и готовьте 10 минут. Снимите крышку, готовьте ещё около 5 минут до мягкости картофеля. Разделите на две порции.'],
   },
-].map(recipe => ({ ...recipe, image: `/images/recipes/${recipe.id}.webp`, photo: photoSources[recipe.id] }));
+].map(recipe => ({ ...recipe, image: `${import.meta.env?.BASE_URL ?? '/'}images/recipes/${recipe.id}.webp`, photo: photoSources[recipe.id] }));
