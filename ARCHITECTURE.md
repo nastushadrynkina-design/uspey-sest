@@ -27,7 +27,10 @@ React/Vite, JavaScript, Tailwind, shadcn/ui. Каталог и подбор вы
 | tests/profile-store.test.js, tests/cloud-storage.test.js | Асинхронный контроллер, изоляция в памяти, ошибки и гонки |
 | supabase/migrations/ | Воспроизводимая схема, права, функция/триггер и RLS |
 | supabase/checks/verify_user_states.sql | Один запрос чтения метаданных с общим PASS/FAIL |
-| .github/workflows/pages.yml | PR: тесты/сборка; main: публикация того же dist после проверок |
+| .github/workflows/pages.yml | PR: тесты/сборка; main: checks → deploy → обязательный HTTPS smoke |
+| playwright.config.js, tests/smoke/ | Изолированный гость, 3 сценария, ожидание и повторная проверка выпуска |
+| scripts/release-manifest.mjs | Публичный dist/release.json: SHA и SHA-256 файлов сборки |
+| tests/release-smoke.test.js | Отказ на чужом SHA/старых байтах/ошибке HTTP/redirect без сети |
 | PAGES-DEPLOYMENT.md | Настройки выпуска и результаты локальной проверки |
 | scripts/verify-supabase-access.mjs | Настоящие Auth/REST-запросы А/Б/гостя со скрытым локальным вводом |
 
@@ -124,11 +127,13 @@ fetch ограничен 12 секундами. Таймаут не доказы
 и повторение. После updateUser сеанс остаётся активен. Истёкшие ссылки сообщаются без URL
 и токенов. Пароль нового ввода минимум 12 символов; ограничения сервера имеют приоритет.
 
-Адрес redirectTo = origin + BASE_URL приложения, с подпапкой будущего GitHub Pages.
-Локальные Site URL/Redirect URLs настроены пользователем на 127.0.0.1:5173.
+Адрес redirectTo = origin + BASE_URL приложения, с подпапкой GitHub Pages.
+12 декабря Site URL настроен на `https://nastushadrynkina-design.github.io/uspey-sest/`.
+Redirect URLs содержат этот точный адрес и сохранённый `http://127.0.0.1:5173/`.
 Vite build/preview используют `/uspey-sest/`, dev — `/`. Изображения каталога
 формируются через `import.meta.env.BASE_URL` (в Node-тестах fallback `/`).
-При публикации ещё потребуются публичные возвраты Supabase.
+Пользователь подтвердил публичный вход, письмо и возврат в подпапку, смену пароля,
+отказ старого и вход с новым с сохранностью списков; детали в PAGES-DEPLOYMENT.md.
 SMTP Mail.ru настроен пользователем. 11 декабря пользователь подтвердил письмо,
 смену пароля и повторный вход А с новым паролем без потери списков. Отказ старого
 пароля и ошибка использованной ссылки также подтверждены пользователем. Истечение
@@ -156,4 +161,23 @@ id-token: write, environment github-pages. Настройки окружения
 VITE_SUPABASE_PUBLISHABLE_KEY. Клиент не получает паролей аккаунтов, SMTP,
 административных ключей или GitHub-токена. Версии Actions закреплены SHA из официального
 примера Vite, зависимости устанавливаются по package-lock.json. Первый запуск в GitHub
-ещё не выполнен; локальная проверка не доказывает успешный deploy.
+успешен для `941c4e21011b59afdf8f0779cd82f4ed41f162da`; SHA deployment совпал.
+12 декабря smoke реализован локально: HTTPS 3/3 PASS. Подключение CI подготовлено,
+но ещё не опубликовано: коммит/push не выполнялись.
+
+Сборка добавляет release.json с GITHUB_SHA (локально git HEAD) и SHA-256 HTML/JS/CSS/WebP.
+checks экспортирует тот же манифест через job output; deploy экспортирует page_url.
+smoke зависит от обоих успешных jobs, работает только после deploy main и получает
+ожидаемый манифест без повторной сборки. Права — только contents: read; без Secrets,
+environment, Pages/OIDC write. До сценариев ожидает совпадение выпуска, после проверяет
+его ещё раз; stale marker/assets, сетевой сбой и утверждения дают ненулевой exit code.
+Это делает весь workflow run неуспешным, но не откатывает уже опубликованный сайт.
+
+У каждого теста новый непостоянный контекст. Сценарии меняют только его гостевой
+localStorage через UI. Любая попытка обращения к другому origin блокируется и считается
+ошибкой. Нет persistent context, входа А/Б, писем, экспорта storageState, trace,
+screenshots и видео. HTML-отчёт локальный, CI оставляет только журнал шагов.
+SMOKE_LEGACY_RELEASE=1 разрешён только локально для исходного выпуска без release.json
+и всё равно сравнивает байты; CI его отвергает. Манифест идентифицирует сборку,
+но не является криптографическим доказательством доверия к серверу. Детали —
+PLAN-IDZ2-playwright-smoke.md; следующий аудит — PLAN-IDZ2-security-audit.md.
