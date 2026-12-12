@@ -162,8 +162,10 @@ VITE_SUPABASE_PUBLISHABLE_KEY. Клиент не получает паролей
 административных ключей или GitHub-токена. Версии Actions закреплены SHA из официального
 примера Vite, зависимости устанавливаются по package-lock.json. Первый запуск в GitHub
 успешен для `941c4e21011b59afdf8f0779cd82f4ed41f162da`; SHA deployment совпал.
-12 декабря smoke реализован локально: HTTPS 3/3 PASS. Подключение CI подготовлено,
-но ещё не опубликовано: коммит/push не выполнялись.
+12 декабря smoke выпущен: коммит 7de14bce7f0b99c2942c0851d9c93a85da9bcc48,
+Actions run 49023100091: checks/deploy/smoke успешны, Chromium 3/3 за 4,6 с.
+SHA журнала smoke и опубликованного release.json совпал. Локально строгий HTTPS smoke
+без legacy-режима тоже прошёл 3/3 за 12,4 с.
 
 Сборка добавляет release.json с GITHUB_SHA (локально git HEAD) и SHA-256 HTML/JS/CSS/WebP.
 checks экспортирует тот же манифест через job output; deploy экспортирует page_url.

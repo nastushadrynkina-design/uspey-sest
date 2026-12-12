@@ -17,7 +17,8 @@
 Пользователь подтвердил публичный вход, сохранение списков после reload, свежее письмо,
 возврат в подпапку, смену пароля, отказ старого и вход с новым без потери списков.
 Обязательный [Playwright smoke](PLAN-IDZ2-playwright-smoke.md) реализован: локально HTTPS 3/3 PASS.
-Actions-задача после deploy подготовлена, новый run ещё не запускался (без коммита/push).
+[Actions run №2](https://github.com/nastushadrynkina-design/uspey-sest/actions/runs/49023100091)
+успешен: checks → deploy → smoke 3/3; SHA выпуска и проверяемой сборки совпали (7de14bc).
 [Полный аудит безопасности](PLAN-IDZ2-security-audit.md) — следующий отдельный этап.
 
 ## Запуск

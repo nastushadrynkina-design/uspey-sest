@@ -12,7 +12,13 @@ origin/main без force, ожидание полного run, исправле�
 
 - [Сайт](https://nastushadrynkina-design.github.io/uspey-sest/).
 - [Репозиторий](https://github.com/nastushadrynkina-design/uspey-sest), main.
-- HEAD: `941c4e21011b59afdf8f0779cd82f4ed41f162da` — первый выпуск Pages.
+- Первый выпуск Pages: `941c4e21011b59afdf8f0779cd82f4ed41f162da`.
+- Выпуск smoke: [7de14bc](https://github.com/nastushadrynkina-design/uspey-sest/commit/7de14bce7f0b99c2942c0851d9c93a85da9bcc48).
+- [Полный успешный run №2](https://github.com/nastushadrynkina-design/uspey-sest/actions/runs/49023100091):
+  checks → deploy → smoke 3/3 (4,6 с), без повторов и исправлений.
+- Проверенный SHA журнала smoke и публичного release.json:
+  `7de14bce7f0b99c2942c0851d9c93a85da9bcc48`.
+- Локально после deploy строгий HTTPS smoke без legacy-флага: 3/3 (12,4 с).
 - [Исторический успешный run №1](https://github.com/nastushadrynkina-design/uspey-sest/actions/runs/48959448426)
   относится только к checks/deploy первого выпуска, без smoke.
 - Прочитаны AGENTS/PRD/ARCHITECTURE/README/PAGES-DEPLOYMENT, UI и существующий workflow.
@@ -48,7 +54,8 @@ origin/main без force, ожидание полного run, исправле�
 используя cache-busting, no-store и отказ от redirect. После тестов повторяет проверку.
 Несовпадение или недоступность делает smoke красным; старый сайт не считается успехом.
 
-Первый выпуск ещё без маркера. Для первого локального прогона использован явный
+Исторический первый выпуск 941c4e2 был без маркера; новый выпуск smoke уже с release.json.
+Для первого локального прогона использован явный
 `SMOKE_LEGACY_RELEASE=1`: все 15 файлов совпали со сборкой до/после; это подтверждает
 байты исходного выпуска, но не чтение удалённого SHA-маркера. Такой режим в CI запрещён.
 Исходники приложения и его прежние зависимости не менялись; JS/CSS имена совпали
@@ -92,18 +99,24 @@ CI не загружает отчёт и сетевые архивы. Игнор
 `git diff --check` чистый, staged diff пуст; src/public/index.html/vite.config.js
 совпадают с HEAD. node_modules/dist/.env.local/playwright-report/test-results игнорируются.
 Новые файлы/изменения просмотрены; полный поиск по истории на секреты оставлен аудиту.
-Новый Actions run, реальный новый release.json на Pages и Ubuntu-runner **не проверены**:
-коммит/push не выполнялись. Полная клавиатура/адаптивность, другие движки, Auth/RLS,
+После нового разрешения выполнены обычные commit/push в origin/main.
+Реальный полный run №2 **успешен**, включая Ubuntu 26.04, установку Chromium,
+чтение ожидаемого манифеста из checks, HTTPS-smoke и финальную проверку выпуска.
+В журнале: SMOKE_EXPECTED_SHA=7de14bce7f0b99c2942c0851d9c93a85da9bcc48,
+HTTPS release ready с тем же SHA, 3 passed (4.6s), HTTPS release unchanged after smoke.
+Исправления не потребовались, проверки не отключались и не ослаблялись.
+Полная клавиатура/адаптивность, другие движки, Auth/RLS,
 сеть/конфликты Supabase, письма и истечение ссылки не входят в этот гостевой smoke.
 Исторические реальные результаты Auth/API — PAGES-DEPLOYMENT.md и supabase/*VERIFICATION.md.
 
 ## Следующий шаг
 
 Команды обычного запуска и первого legacy-прогона — README.md.
-После отдельного разрешения на commit/push проверить состав файлов и diff, запустить
-проверки, выпустить и дождаться трёх зелёных jobs; сверить SHA run и release.json,
-сохранить ссылку и точные результаты. Не объявлять новый CI успешным по run №1.
-При красном smoke разобрать первый упавший шаг, исправить и повторить выпуск.
+Разрешённый выпуск выполнен и принят по run №2. Результаты фиксируются отдельным
+коммитом документов; он также проходит неизменённую цепочку checks/deploy/smoke.
+Актуальный последний run для main — на вкладке Actions; SHA публичного выпуска —
+в `/uspey-sest/release.json`. При каждом новом выпуске заново сверять SHA/run/маркер,
+не переносить результат №2 на иной коммит без проверки.
 
 Для отдельного аудита читать **PLAN-IDZ2-security-audit.md**. Полный аудит здесь не начат.
 Не запускать verify-supabase-access.mjs на существующих А/Б: он требует пустых аккаунтов.
@@ -114,7 +127,12 @@ CI не загружает отчёт и сетевые архивы. Игнор
 В начале уже были изменены AGENTS/ARCHITECTURE/PAGES-DEPLOYMENT/PLAN-IDZ2-pages-actions/
 PRD/README/supabase/BROWSER-VERIFICATION и не отслеживались этот план и
 PLAN-IDZ2-supabase-handoff.md. Прежние изменения сохранены, чужой handoff и прежний
-журнал Supabase текущим этапом не редактировались. Всё остаётся без commit/push.
+журнал Supabase на подготовке smoke не редактировались. В разрешённый коммит включены
+18 проверенных файлов, включая прежнюю документальную фиксацию публичной приёмки.
+PLAN-IDZ2-supabase-handoff.md оставлен вне коммита. Секреты, .env.local, личные сеансы,
+node_modules/dist/локальные отчёты не добавлены. Перед коммитом npm test 34/34 и build
+успешны; просмотрены staged diff и состав, выполнена целевая проверка секретов/путей.
+Полный аудит истории не проводился. После фиксации результатов меняются только документы.
 
 ## Официальные источники, сверенные перед реализацией
 
