@@ -195,3 +195,17 @@ test('external sign-in during reset clears old busy state and ignores late reset
   gate.resolve({data:{},error:null});await pending;
   assert.equal(f.store.getSnapshot().profileId,'b');assert.equal(f.store.getSnapshot().message,'');
 });
+
+test('Auth events hide previous owner immediately while logout is still pending', async () => {
+  const f=fixture({initial:'a',rows:{a:{...emptyState(),selection:{eggs:'today'}}}});
+  await f.store.start();const gate=deferred();f.auth.signOut=()=>gate.promise;
+  const stale=f.store.actions(),logout=stale.signOut();await tick();
+  f.emit('SIGNED_IN','b');
+  assert.deepEqual(f.store.getSnapshot().state,emptyState());
+  assert.notEqual(f.store.getSnapshot().profileId,'a');
+  assert.equal(stale.update(select('bread')),false);
+  gate.resolve({error:null});await logout;
+  assert.equal(f.store.getSnapshot().profileId,'b');
+  assert.deepEqual(f.store.getSnapshot().state,emptyState());
+  assert.equal(f.records.get('a').state.selection.eggs,'today');f.store.dispose();
+});

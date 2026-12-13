@@ -216,7 +216,17 @@ export function createProfileStore({ client = null, storage, cloud = client && c
         if (event === 'INITIAL_SESSION') return;
         ++authEventId;
         if (event === 'PASSWORD_RECOVERY') publish({ recovery: true });
-        if (authFlight) return;
+        if (authFlight) {
+          // Even during our own pending login/logout, an event may come from
+          // another tab. Hide the previous owner now; reconcile after settlement.
+          // Do not await Auth calls inside the SDK callback.
+          quarantine(); ++readId;
+          publish({ profileId: 'checking', email: '', state: emptyState(),
+            revision: s.revision + 1, phase: 'checking', busy: false, unsaved: false,
+            issue: null, cloudRevision: null, authBusy: true, authUncertain: true,
+            recovery: event === 'PASSWORD_RECOVERY', message: '' });
+          return;
+        }
         if (event === 'SIGNED_OUT' || (session?.user?.id && session.user.id !== s.profileId)) {
           void adopt(session, event === 'PASSWORD_RECOVERY');
         } else if (event === 'PASSWORD_RECOVERY') void adopt(session, true);

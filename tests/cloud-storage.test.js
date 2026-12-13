@@ -45,3 +45,22 @@ test('network timeout aborts fetch; caller abort signal is propagated', async ()
   const controller=new AbortController();const request=boundedFetch(fetcher,100)('https://example.test',{signal:controller.signal});controller.abort();
   await assert.rejects(request,e=>e.name==='AbortError');
 });
+
+test('callback cleanup removes credentials from query and fragment before SDK network work', async () => {
+  const {consumeAuthCallback,callbackHasError}=await import('../src/supabaseClient.js');
+  for(const suffix of [
+    '?error_description=synthetic&refresh_token=synthetic&keep=1#error_code=otp_expired&access_token=synthetic',
+    '?access_token=synthetic&refresh_token=synthetic&expires_in=3600&token_type=bearer&type=recovery&keep=1',
+    '?keep=1#access_token=synthetic&refresh_token=synthetic&type=recovery',
+  ]) {
+    const url=new URL('https://example.test/uspey-sest/'+suffix);
+    const params=Object.fromEntries([...new URLSearchParams(url.hash.slice(1)),...url.searchParams]);
+    let replaced;const history={state:{test:true},replaceState(state,_title,href){assert.deepEqual(state,this.state);replaced=href;}};
+    assert.equal(consumeAuthCallback(url,params,history),true);
+    const clean=new URL(replaced);assert.equal(clean.pathname,'/uspey-sest/');assert.equal(clean.search,'?keep=1');assert.equal(clean.hash,'');
+    assert.equal(params.refresh_token,'synthetic'); // The SDK's captured params remain usable.
+  }
+  assert.equal(callbackHasError({href:'https://example.test/?error_description=synthetic'}),true);
+  assert.equal(callbackHasError({href:'https://example.test/#error_code=otp_expired'}),true);
+  let calls=0;assert.equal(consumeAuthCallback(new URL('https://example.test/?keep=1'),{}, {replaceState(){calls++;}}),false);assert.equal(calls,0);
+});

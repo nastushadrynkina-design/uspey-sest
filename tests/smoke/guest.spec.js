@@ -85,6 +85,9 @@ test('Рецепт → покупки → перенос сохраняет toda
     await card(page, 'Омлет с сыром').getByRole('button', { name: 'Как приготовить' }).click();
     await expect(addMissing(page)).toBeDisabled();
     await expect(page.getByText('Все продукты отмечены в наличии.', { exact: true })).toBeVisible();
+    // The optimistic UI precedes the asynchronous Web Lock + storage write.
+    await expect(page.locator('fieldset.screen')).toBeEnabled();
+    await expect(page.getByText('Изменения сохранены.', { exact: true })).toBeVisible();
     await page.reload();
     await expect(product(page, 'Яйца — Использовать сегодня')).toBeChecked();
     await expect(product(page, 'Хлеб')).toBeChecked();
@@ -144,6 +147,8 @@ test('Избранное работает при пустом запасе; уд
     await go(page, 'Мои продукты');
     await product(page, 'Яйца').uncheck();
     await expect(product(page, 'Яйца — Использовать сегодня')).toHaveCount(0);
+    await expect(page.locator('fieldset.screen')).toBeEnabled();
+    await expect(page.getByText('Изменения сохранены.', { exact: true })).toBeVisible();
     await page.reload();
     await expect(product(page, 'Яйца')).not.toBeChecked();
     await expect(page.getByRole('button', { name: 'Показать блюда' })).toBeDisabled();

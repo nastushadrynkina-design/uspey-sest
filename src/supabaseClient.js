@@ -18,12 +18,35 @@ const url = env.VITE_SUPABASE_URL;
 const key = env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configError = !url || !key || !/^https:\/\/[^/]+\.supabase\.co\/?$/.test(url) || !key.startsWith('sb_publishable_')
   ? 'Вход недоступен: не заданы корректные публичные настройки Supabase. Гостевые списки работают локально.' : '';
-// Read callback errors before the SDK consumes the URL. Never display raw URL/token values.
-const callback = new URLSearchParams(globalThis.location?.hash?.slice(1) ?? '');
-export const callbackError = callback.has('error') || callback.has('error_code');
+const authParameters = ['access_token', 'refresh_token', 'provider_token', 'provider_refresh_token',
+  'expires_in', 'expires_at', 'token_type', 'type', 'error', 'error_code', 'error_description', 'code', 'sb_flow_id'];
+export function callbackHasError(location = globalThis.location) {
+  if (!location) return false;
+  const url = new URL(location.href);
+  const hash = new URLSearchParams(url.hash.slice(1));
+  return ['error', 'error_code', 'error_description'].some(name => url.searchParams.has(name) || hash.has(name));
+}
+// The SDK has already copied params when calling this hook. Scrub the address
+// before any network wait, including failed/expired callbacks. Keep unrelated URL params.
+export function consumeAuthCallback(url, params, history = globalThis.history) {
+  const recognized = authParameters.some(name => Object.hasOwn(params, name));
+  if (recognized && history) {
+    const clean = new URL(url.href), hash = new URLSearchParams(clean.hash.slice(1));
+    for (const name of authParameters) { clean.searchParams.delete(name); hash.delete(name); }
+    clean.hash = hash.toString();
+    history.replaceState(history.state, '', clean.href);
+  }
+  return Boolean(params.access_token || params.error || params.error_description || params.error_code);
+}
+// Never display raw URL/token values, including query-string callback errors.
+export const callbackError = callbackHasError();
+if (configError && globalThis.location) {
+  const url = new URL(globalThis.location.href);
+  consumeAuthCallback(url, Object.fromEntries([...new URLSearchParams(url.hash.slice(1)), ...url.searchParams]));
+}
 export const supabase = configError ? null : createClient(url, key, {
   auth: { storageKey: 'uspey-sest.supabase-auth', persistSession: true, autoRefreshToken: true,
-    detectSessionInUrl: true, flowType: 'implicit' },
+    detectSessionInUrl: consumeAuthCallback, flowType: 'implicit' },
   global: { fetch: boundedFetch() },
 });
 export function recoveryRedirect(location = globalThis.location) {

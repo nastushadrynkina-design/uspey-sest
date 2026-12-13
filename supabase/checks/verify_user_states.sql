@@ -1,5 +1,6 @@
 -- Только чтение системных каталогов. Ни строки, ни настройки не изменяются.
 -- Выполнено через панель 11 декабря 2026: 13 проверок и общий итог PASS.
+-- Повторено 13 декабря при аудите: 13 проверок и общий итог PASS, без чтения списков.
 -- Это проверка метаданных. Она не доказывает API-изоляцию и не заменяет тесты А/Б/гостя.
 with target as (select to_regclass('public.user_states') as id),
 cols as (select array_agg(attname::text || ':' || format_type(atttypid,atttypmod) || ':' || attnotnull::text order by attnum) as definition from pg_attribute, target where attrelid=target.id and attnum>0 and not attisdropped),
