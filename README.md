@@ -20,9 +20,12 @@
 [Actions run №2](https://github.com/nastushadrynkina-design/uspey-sest/actions/runs/49023100091)
 успешен: checks → deploy → smoke 3/3; SHA выпуска и проверяемой сборки совпали (7de14bc).
 [Аудит безопасности](SECURITY-AUDIT-IDZ2.md) выполнен 13 декабря для aa954c3:
-две проблемы приложения исправлены локально, проверки и ограничения сохранены в отчёте.
-Исправления ещё не опубликованы; настройка минимума пароля Supabase и защита main
-остаются открытыми. Текущие метаданные/гостевые отказы не заменяют новый API-прогон А/Б.
+исправления опубликованы в [a7d19bb](https://github.com/nastushadrynkina-design/uspey-sest/commit/a7d19bbc6a480beed01554e38a979605579a6114),
+[run №4](https://github.com/nastushadrynkina-design/uspey-sest/actions/runs/49102823160)
+checks → deploy → smoke успешен. Минимум пароля 12 подтверждён панелью Supabase;
+main требует PR и Tests and build без обязательного ревьюера, force push/удаление запрещены.
+Новая ручная Auth-приёмка и рекомендации сохранены в отчёте; метаданные/гостевые
+отказы не заменяют новый API-прогон А/Б.
 
 ## Запуск
 
